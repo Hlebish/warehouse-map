@@ -1,44 +1,44 @@
 {
   "rules": {
     "warehouse": {
-      ".read": "auth != null && auth.uid != 'warehouse-map-reader'",
+      ".read": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer')",
       "cells": {
-        ".read": "auth != null",
-        ".write": "auth != null && (auth.token.email == 'glebur172@gmail.com' || auth.token.email == 'mashakashner2002@gmail.com' || auth.token.email == 'motroyl@gmail.com' || auth.token.email == 'hlebish7@gmail.com')"
+        ".read": "(auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer')) || (auth != null && auth.uid == 'warehouse-map-reader')",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer') && auth.token.mapRole != 'viewer'"
       },
       "special": {
-        ".read": "auth != null && auth.uid != 'warehouse-map-reader'",
-        ".write": "auth != null && (auth.token.email == 'glebur172@gmail.com' || auth.token.email == 'mashakashner2002@gmail.com' || auth.token.email == 'motroyl@gmail.com' || auth.token.email == 'hlebish7@gmail.com')"
+        ".read": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer')",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer') && auth.token.mapRole != 'viewer'"
       },
       "itemMeta": {
-        ".read": "auth != null && auth.uid != 'warehouse-map-reader'",
-        ".write": "auth != null && (auth.token.email == 'glebur172@gmail.com' || auth.token.email == 'mashakashner2002@gmail.com' || auth.token.email == 'motroyl@gmail.com' || auth.token.email == 'hlebish7@gmail.com')"
+        ".read": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer')",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer') && auth.token.mapRole != 'viewer'"
       },
       "unaddressed": {
-        ".read": "auth != null",
-        ".write": "auth != null && (auth.token.email == 'glebur172@gmail.com' || auth.token.email == 'mashakashner2002@gmail.com' || auth.token.email == 'motroyl@gmail.com' || auth.token.email == 'hlebish7@gmail.com')"
+        ".read": "(auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer')) || (auth != null && auth.uid == 'warehouse-map-reader')",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer') && auth.token.mapRole != 'viewer'"
       },
       "unaddressedTrash": {
-        ".read": "auth != null && auth.uid != 'warehouse-map-reader'",
-        ".write": "auth != null && (auth.token.email == 'glebur172@gmail.com' || auth.token.email == 'mashakashner2002@gmail.com' || auth.token.email == 'motroyl@gmail.com' || auth.token.email == 'hlebish7@gmail.com')"
+        ".read": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer')",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer') && auth.token.mapRole != 'viewer'"
       },
       "undo": {
         "lastImport": {
-          ".read": "auth != null && auth.uid != 'warehouse-map-reader'",
-          ".write": "auth != null && (auth.token.email == 'glebur172@gmail.com' || auth.token.email == 'mashakashner2002@gmail.com' || auth.token.email == 'motroyl@gmail.com' || auth.token.email == 'hlebish7@gmail.com')"
+          ".read": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer')",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer') && auth.token.mapRole != 'viewer'"
         }
       },
       "history": {
         "$event": {
-          ".read": "auth != null && auth.uid != 'warehouse-map-reader'",
-          ".write": "auth != null && (auth.token.email == 'glebur172@gmail.com' || auth.token.email == 'mashakashner2002@gmail.com' || auth.token.email == 'motroyl@gmail.com' || auth.token.email == 'hlebish7@gmail.com')"
+          ".read": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer')",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer') && auth.token.mapRole != 'viewer'"
         }
       }
     },
     "warehouse3d": {
       "layout": {
-        ".read": "auth != null && auth.uid != 'warehouse-map-reader'",
-        ".write": "auth != null && (auth.token.email == 'glebur172@gmail.com' || auth.token.email == 'mashakashner2002@gmail.com' || auth.token.email == 'motroyl@gmail.com' || auth.token.email == 'hlebish7@gmail.com')",
+        ".read": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer')",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider == 'custom' && auth.token.mapUntil > now && (auth.token.mapRole == 'admin' || auth.token.mapRole == 'editor' || auth.token.mapRole == 'viewer') && auth.token.mapRole != 'viewer'",
         ".validate": "newData.isString() && newData.val().length <= 100000"
       }
     }

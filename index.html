@@ -440,76 +440,14 @@ body.dark .search-result-info strong,body.dark .result strong{color:#58a6ff}
 }
 </style>
 
-</head>
+<style>body:not(.staff-verified)>:not(#staffLogin){visibility:hidden!important}</style></head>
 <body>
 
-<div id="loginScreen" style="
-  position:fixed;
-  inset:0;
-  z-index:9999;
-  background:#121212;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  text-align:center;
-  font-family:Arial,sans-serif;
-">
-  <div style="
-    background:#1e1e1e;
-    padding:30px;
-    border-radius:16px;
-    box-shadow:0 10px 40px rgba(0,0,0,.5);
-    max-width:360px;
-    width:calc(100% - 40px);
-  ">
-    <h2 style="margin-top:0;color:#fff;">🔐 Доступ к складу</h2>
-
-    <p style="color:#aaa;margin-bottom:25px;">
-      Войдите через Google, чтобы открыть карту склада.
-    </p>
-
-    <button id="googleLoginBtn" type="button" onclick="window.startGoogleLogin ? window.startGoogleLogin() : void 0" style="
-      width:100%;
-      padding:12px 18px;
-      border:0;
-      border-radius:10px;
-      background:#fff;
-      color:#222;
-      font-size:15px;
-      font-weight:600;
-      cursor:pointer;
-    ">
-      Войти через Google
-    </button>
-
-    <script>
-    window.startGoogleLogin=async function(){
-      const btn=document.getElementById("googleLoginBtn");
-      const err=document.getElementById("loginError");
-      if(err){err.style.display="none";err.textContent="";}
-      for(let i=0;i<50;i++){
-        if(typeof window.loginWithGoogle === "function") return window.loginWithGoogle();
-        if(btn){btn.disabled=true;btn.style.opacity=".65";btn.textContent="Подготавливаем вход…";}
-        await new Promise(r=>setTimeout(r,100));
-      }
-      if(btn){btn.disabled=false;btn.style.opacity="1";btn.textContent="Войти через Google";}
-      if(err){err.textContent="Не удалось загрузить модуль входа. Перезапустите приложение и попробуйте ещё раз.";err.style.display="block";}
-    };
-    </script>
-
-    <div id="loginError" style="
-      color:#ff6b6b;
-      margin-top:15px;
-      font-size:13px;
-      display:none;
-    "></div>
-  </div>
-</div>
-
+<noscript>Для входа включите JavaScript.</noscript>
 <div id="excelModal" class="excel-modal" aria-hidden="true"><div class="excel-dialog" role="dialog" aria-modal="true"><div class="excel-head"><div id="excelModalIcon" class="excel-icon">📥</div><div style="min-width:0;flex:1"><h2 id="excelModalTitle">Импорт Excel</h2><div id="excelModalFile" class="excel-file"></div></div><button class="excel-close" type="button" onclick="closeExcelModal()">×</button></div><div id="excelModalBody"></div><div id="excelModalActions" class="excel-actions"></div></div></div>
 <header>
 <h1>📦 Интерактивная карта склада</h1>
-<div class="sub">Адрес: улица (S1–S5) → полка (A–E слева / F–K справа)</div><div class="app-userbar"><span id="roleBadge" class="role-badge">👁️ Просмотр</span></div>
+<div class="sub">Адрес: улица (S1–S5) → полка (A–E слева / F–K справа)</div><div class="app-userbar"><span id="roleBadge" class="role-badge">👁️ Просмотр</span><button id="logout" type="button">Выйти</button></div>
 <div class="toolbar">
 <input id="search" type="search" placeholder="🔎 Поиск детали, артикула или адреса…" style="width:100%;min-width:0">
 <button class="primary" onclick="document.getElementById('excelFile').click()">📥 Загрузить Excel</button>
@@ -654,6 +592,7 @@ body.dark .search-result-info strong,body.dark .result strong{color:#58a6ff}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="orders-login.js?v=1"></script>
 <script>
 const firebaseConfig = {
     apiKey: "AIzaSyAFd_IPlACJlpxeGsNE7Iq3dQm-VYu5Ba4",
@@ -667,132 +606,7 @@ const firebaseConfig = {
 };
 
 let auth = null;
-let provider = null;
-let db = null;
-let rootRef = null;
-let firebaseReady = false;
-
-function showLoginError(message){
-  const el=document.getElementById("loginError");
-  if(!el) return;
-  el.textContent=message || "Неизвестная ошибка входа.";
-  el.style.display="block";
-}
-
-function setLoginBusy(busy){
-  const btn=document.getElementById("googleLoginBtn");
-  if(!btn) return;
-  btn.disabled=!!busy;
-  btn.style.opacity=busy?".65":"1";
-  btn.textContent=busy?"Открываем Google…":"Войти через Google";
-}
-
-function initFirebase(){
-  try{
-    if(typeof window.firebase === "undefined"){
-      showLoginError("Firebase не загрузился. Проверьте интернет и обновите страницу.");
-      return false;
-    }
-
-    if(!window.firebase.apps || !window.firebase.apps.length){
-      window.firebase.initializeApp(firebaseConfig);
-    }
-
-    auth=window.firebase.auth();
-    provider=new window.firebase.auth.GoogleAuthProvider();
-    db=window.firebase.database();
-    rootRef=db.ref("warehouse");
-    firebaseReady=true;
-    return true;
-  }catch(error){
-    console.error("Firebase initialization error:",error);
-    showLoginError("Ошибка запуска Firebase: "+(error?.message||"неизвестная ошибка"));
-    return false;
-  }
-}
-
-function isCapacitorApp(){
-  try{
-    return !!window.Capacitor?.isNativePlatform?.();
-  }catch(e){
-    return false;
-  }
-}
-
-async function loginWithGoogle(){
-  const el=document.getElementById("loginError");
-  if(el){el.style.display="none";el.textContent="";}
-
-  if(!firebaseReady || !auth || !provider){
-    const ready=initFirebase();
-    if(!ready || !auth || !provider){
-      showLoginError("Firebase не удалось запустить. Проверьте интернет и обновите страницу.");
-      return;
-    }
-  }
-
-  setLoginBusy(true);
-  try{
-    if(isCapacitorApp()){
-      // Android: настоящий нативный Google Sign-In.
-      // skipNativeAuth=true оставляет вход Firebase под контролем Web SDK,
-      // а useCredentialManager=false — тот режим, который у нас уже работал.
-      const plugin=window.Capacitor?.Plugins?.FirebaseAuthentication;
-      if(!plugin || typeof plugin.signInWithGoogle!=="function"){
-        throw new Error("Плагин FirebaseAuthentication не найден в приложении.");
-      }
-
-      const result=await plugin.signInWithGoogle({
-        skipNativeAuth:true,
-        useCredentialManager:false
-      });
-
-      const idToken=result?.credential?.idToken;
-      if(!idToken){
-        throw new Error("Google не вернул ID-токен.");
-      }
-
-      const credential=window.firebase.auth.GoogleAuthProvider.credential(idToken);
-      await auth.signInWithCredential(credential);
-    }else{
-      // Mobile browsers and installed PWAs can leave a blank WebView after
-      // popup OAuth. Use a full-page redirect on mobile and finish it through
-      // getRedirectResult() after Firebase returns to this page.
-      const isMobileBrowser=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
-      if(isMobileBrowser){
-        provider.setCustomParameters({prompt:'select_account'});
-        await auth.signInWithRedirect(provider);
-        return;
-      }
-      // Desktop browsers keep the popup flow.
-      await auth.signInWithPopup(provider);
-    }
-  }catch(error){
-    console.error("Google login error:",error);
-
-    let msg=error?.message||"Неизвестная ошибка входа.";
-    if(error?.code==="auth/unauthorized-domain"){
-      msg="Домен сайта не разрешён в Firebase → Authentication → Settings → Authorized domains.";
-    }else if(error?.code==="auth/popup-blocked"){
-      msg="Браузер заблокировал окно Google. Разрешите всплывающие окна для сайта.";
-    }else if(error?.code==="auth/popup-closed-by-user"){
-      msg="Окно Google было закрыто до завершения входа.";
-    }else if(error?.code==="auth/operation-not-allowed"){
-      msg="В Firebase не включён вход через Google.";
-    }else if(error?.code==="auth/network-request-failed"){
-      msg="Ошибка сети. Проверьте интернет-соединение.";
-    }else if(error?.message?.includes("Account reauth failed")){
-      msg="Google не смог повторно подтвердить аккаунт. Попробуйте выбрать аккаунт ещё раз.";
-    }
-
-    showLoginError("Ошибка входа: "+msg);
-  }finally{
-    setLoginBusy(false);
-  }
-}
-window.loginWithGoogle=loginWithGoogle;
-window.startGoogleLogin=loginWithGoogle;
-
+let db = null, rootRef = null;
 function haptic(duration){
   try{if("vibrate" in navigator)navigator.vibrate(duration||9)}catch(e){}
 }
@@ -866,34 +680,14 @@ function toggleDarkTheme(){
   }
 })();
 
-const firebaseStarted=initFirebase();
-
-// Не используем inline onclick: обработчик назначается напрямую после загрузки страницы.
-const googleLoginBtn=document.getElementById("googleLoginBtn");
-if(googleLoginBtn){
-  googleLoginBtn.onclick=loginWithGoogle;
-}
-
-if(firebaseStarted && auth){
-  auth.getRedirectResult().catch(error=>{
-    console.error("Google redirect result error:",error);
-    if(error?.code){
-      showLoginError("Ошибка входа: "+(error.message||error.code));
-    }
-  });
-
-  auth.onAuthStateChanged(user=>{
-    const loginScreen=document.getElementById("loginScreen");
-    if(user){
-      if(loginScreen) loginScreen.style.display="none";
-    }else{
-      if(loginScreen) loginScreen.style.display="flex";
-    }
-    setAccessUi();
-    initHistoryUi();
-    if(user)startWarehouseSync();
-  });
-}
+startOrdersLogin(firebaseConfig,(orders,mapApp)=>{
+  auth=orders;
+  db=mapApp.database();
+  rootRef=db.ref("warehouse");
+  setAccessUi();
+  initHistoryUi();
+  startWarehouseSync();
+});
 
 function applyAccessMode(){
   const editable=document.querySelectorAll("[data-edit-only]");
@@ -1002,22 +796,9 @@ function formatDate(ts){
  if(Number.isNaN(d.getTime()))return "не зафиксирована";
  return d.toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
 }
-function currentUserEmail(){return auth.currentUser?.email||"неизвестно";}
+function currentUserEmail(){return auth?.currentUser?.email||"неизвестно";}
 
-const ADMIN_EMAILS=["glebur172@gmail.com"];
-const EDITOR_EMAILS=[
-  "glebur172@gmail.com",
-  "mashakashner2002@gmail.com",
-  "motroyl@gmail.com",
-  "hlebish7@gmail.com"
-];
-
-function currentUserRole(){
-  const email=String(auth.currentUser?.email||"").toLowerCase();
-  if(ADMIN_EMAILS.includes(email))return "admin";
-  if(EDITOR_EMAILS.includes(email))return "editor";
-  return "viewer";
-}
+function currentUserRole(){return window.staffMapRole||"viewer";}
 function roleLabel(role){
   return ({admin:"👑 Администратор",editor:"🛠️ Редактор",viewer:"👁️ Просмотр"})[role]||"👁️ Просмотр";
 }
@@ -1036,7 +817,7 @@ function setAccessUi(){
   const badge=document.getElementById("roleBadge");
   if(badge){
     const role=currentUserRole();
-    const email=String(auth.currentUser?.email||"");
+    const email=String(auth?.currentUser?.email||"");
     badge.textContent=roleLabel(role)+(email?" · "+email:"");
     badge.title=email;
   }
