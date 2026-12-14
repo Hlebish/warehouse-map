@@ -1,15 +1,26 @@
-# Firebase Realtime Database rules
+# Вход в карты по аккаунту заказов
 
-`database.rules.json` lets signed-in users read the warehouse. Only the four editor accounts listed in the app may write warehouse data, including cells, history, imports, the unaddressed-items trash, and the last-import undo point.
+Обе карты используют Firebase Auth проекта sklad-18f38. В одном профиле браузера на hlebish.github.io сессия общая с заказами. На другом домене или в отдельном WebView нужно войти тем же аккаунтом. Выход действует на общий сеанс.
 
-The rules are not active until deployed to Firebase. Before deployment, inspect the current rules in Firebase Console because deploying this file replaces the database's current rules. Deploy from this project with an authorized Firebase CLI account:
+Функция ordersMapSession проверяет токен заказов и читает users/{uid} от имени сотрудника. Нужны active=true и действующая роль. Для редактирования почта профиля и аккаунта должна совпадать с адресом из списка в functions/session.js. Данные остаются в warehouse-map-b6ed6. Проверка повторяется каждые пять минут. Правила ограничивают доступ к базе десятью минутами с последней успешной проверки. Ранее прочитанные данные могут оставаться в памяти до закрытия карты.
+
+## Порядок выпуска
+
+1. Проверьте домен hlebish.github.io в разрешённых доменах Authentication проекта заказов. Для функций нужен тариф Blaze в проекте карты и право iam.serviceAccounts.signBlob у исполняющего аккаунта на подпись от собственного имени (Service Account Token Creator на этом аккаунте). Не размещайте ключи в репозитории.
+2. Из корня warehouse-map на ветке feature/orders-map-login выполните в авторизованном терминале с Node 22 и Firebase CLI
 
 ```sh
-firebase deploy --only database
+cd functions && npm install && cd ..
+firebase deploy --project warehouse-map-b6ed6 --only functions:ordersMapSession
 ```
 
-Keep the editor email list in `database.rules.json` aligned with `EDITOR_EMAILS` in `index.html`.
+3. Сверьте текущие правила RTDB с database.rules.json и сохраните копию. Проверьте обе новые версии на тестовом домене с разрешённым входом и CORS. До замены правил у сессий с временными токенами может быть доступ только для чтения.
+4. Опубликуйте обе карты вместе и сразу примените правила из корня warehouse-map. Старый вход напрямую через Google в проект карты после этого перестанет работать. Обновите старые вкладки.
 
-## 3D shelf layout
+```sh
+firebase deploy --project warehouse-map-b6ed6 --only database
+```
 
-`warehouse3d/layout` stores only the shared visual shelf assignments as a JSON string, separate from inventory. The same authorized editors can publish it; authenticated warehouse users can read it. Deploy the reviewed rules before publishing a layout. No inventory data is migrated or modified.
+5. Проверьте чтение, запись редактором, запрет записи наблюдателю, выход, смену пользователя, ссылку заказа на ячейку и чтение адресов из заказов. При откате восстановите обе прежние версии и сохранённые правила.
+
+Заказы используют отдельный доступ к адресам. Синтетическому пользователю warehouse-map-reader разрешено читать только cells и unaddressed. Права Admin SDK через IAM управляются отдельно.
