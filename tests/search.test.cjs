@@ -4,6 +4,7 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+const ui = readFileSync(path.join(__dirname, '..', 'warehouse-ui.js'), 'utf8');
 const html = readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 function between(start, end) {
   const a = html.indexOf(start), b = html.indexOf(end, a);
@@ -38,7 +39,14 @@ function harness() {
     }
   }
   rebuildCells();
+  const viewNode = { classList: { toggle() {} }, querySelector() { return {}; } };
+  search.parentNode = viewNode;
+  results.replaceChildren = () => {results.innerHTML = '';};
+  results.querySelector = () => ({scrollTop:0});
   const context = vm.createContext({
+    element(id) {return id === 'results' ? results : id === 'search' ? search : viewNode;},
+    floorPlan: { updateMatches(found) {context.latestResults=found;} },
+    applyGridFilters() {},
     data, letters, leftLetters: letters.slice(0, 5),
     specialData: { resale: '', defect: '' }, unaddressedItems: {},
     document: {
@@ -50,9 +58,10 @@ function harness() {
     singleLineFunction('address'), singleLineFunction('esc'), singleLineFunction('linesOf'),
     between('const normalizedSearchCache=', 'function parseExcelLocations('),
     between('function splitExportLine(', 'function exportExcel('),
-    between('function syncSearchHighlights(', 'function clearMapTarget('),
+    between('function syncSearchHighlights(', 'function normalizeArticleQuery('),
     between('function normalizeArticleQuery(', 'const searchInput = document.getElementById("search");'),
-    'const renderPlan = renderMiniMap; renderMiniMap = found => { globalThis.latestResults = found; renderPlan(found); };',
+    ui.slice(ui.indexOf('let selectedStreet='),ui.indexOf('const smooth =')),
+    ui.slice(ui.indexOf('function resultView('),ui.indexOf('function render(){')),
   ].join('\n'), context);
   return {
     data, context, results, rebuildCells,
@@ -139,4 +148,49 @@ test('results provide native keyboard actions and escape imported descriptions',
   assert.match(app.results.innerHTML, /aria-label="Показать ячейку S2-A-3 на карте"/);
   assert.match(app.results.innerHTML, /&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.doesNotMatch(app.results.innerHTML, /<img/);
+});
+
+test('a partial aisle or shelf yields only actual positions in that location',()=>{
+  const app=harness();
+  assert.equal(app.search('S1').length,50);
+  assert.equal(app.search('s3').length,100);
+  const shelf=app.search('S5-K');
+  assert.equal(shelf.length,10);
+  assert.equal(shelf.at(-1).a,'S5-K-10');
+  assert.equal(app.search('S1-F').length,0);
+});
+
+test('mixed Cyrillic letters and typographic dashes resolve to real addresses',()=>{
+  const app=harness();
+  for(const [query,addr] of [['с2–а–3','S2-A-3'],['S3-С-4','S3-C-4'],['s5 к10','S5-K-10']]){
+    assert.deepEqual(app.search(query).map(x=>x.a),[addr]);
+  }
+});
+
+test('exact filter distinguishes a full article from a suffix and resets on another query',()=>{
+  const app=harness();
+  app.data.S2.A[3]='APMZ0903C — Дополнительный';
+  app.data.S2.B[4]='AP MZ 0903 — Основной';
+  app.data.S4.B[1]='APMZ0903 — Второй';
+  assert.equal(app.search('APMZ0903').length,3);
+  vm.runInContext('exactOnly=true; doSearch()',app.context);
+  assert.deepEqual(app.highlights(),['cell-S2-B-4','cell-S4-B-1']);
+  assert.doesNotMatch(app.results.innerHTML,/Дополнительный/);
+  assert.equal(app.search('APMZ0903C').length,1);
+  assert.deepEqual(app.highlights(),['cell-S2-A-3']);
+});
+
+test('numeric parts do not fuzzy match unrelated stock',()=>{
+  const app=harness();
+  app.data.S1.A[1]='14025 — капот';
+  app.data.S1.A[2]='14026 — крыло';
+  assert.deepEqual(app.search('14025').map(x=>x.a),['S1-A-1']);
+});
+
+test('broad results have a bounded first page but all map highlights',()=>{
+  const app=harness();
+  assert.equal(app.search('S4').length,100);
+  assert.equal((app.results.innerHTML.match(/class="search-result-row"/g)||[]).length,40);
+  assert.match(app.results.innerHTML,/nextResults/);
+  assert.equal(app.highlights().length,100);
 });

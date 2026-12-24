@@ -21,7 +21,7 @@ function app({kind='cell',journalFailures=1,writeError,afterJournal}={}){
   nowTs:()=>10,currentUserEmail:()=>'editor@example.test',
   firebase:{database:{ServerValue:{TIMESTAMP:{'.sv':'timestamp'}}}},
   setSync:(message,state)=>sync.push({message,state}),showAppToast(){},setLocal(){},
-  render(){},renderSpecial(){},doSearch(){},clearMapTarget(){},renderItemMeta(){},setTimeout(){},confirm:()=>true,
+  render(){},renderSpecial(){},doSearch(){},renderFavorites(){},renderItemMeta(){},setTimeout(){},confirm:()=>true,
   WarehouseEdits:{...edits,async saveComparedValue(_ref,expected,value){
    commits++;if(writeError)throw writeError;
    if(server!==expected)throw Object.assign(Error('conflict'),{code:'warehouse/conflict',currentValue:server});
@@ -34,7 +34,7 @@ function app({kind='cell',journalFailures=1,writeError,afterJournal}={}){
   }}
  };
  vm.createContext(context);
- vm.runInContext(slice('function editFeedback(', 'function moveAllowedShelves(')+slice('async function saveCell(){','function renderSpecial(){'),context);
+ vm.runInContext(slice('function editFeedback(', 'function moveAllowedShelves(')+slice('async function saveCell(){','async function temporaryClearWarehouse(){'),context);
  const originalCloseCell=context.closeModal,originalCloseSpecial=context.closeSpecial;
  context.closeModal=()=>{closed++;originalCloseCell();};context.closeSpecial=()=>{closed++;originalCloseSpecial();};
  node('content').value='A\nB';node('specialContent').value='A\nB';
@@ -92,3 +92,21 @@ test('reopening a partially saved cell restores its pending journal and saved te
  assert.match(ui.node('saveCellButton').textContent,/Повторить запись истории/);
  await ui.save();assert.equal(ui.commits,1);assert.deepEqual(ui.writes[0],ui.writes[1]);
 });
+
+for (const kind of ['cell','special']) {
+ test(kind+' refuses an accidental close while the user has unsaved edits',()=>{
+  const ui=app({kind});
+  const modal=ui.node(kind==='cell'?'modal':'specialModal');
+  modal.style.display='flex';
+  const close=kind==='cell'?ui.context.closeModal:ui.context.closeSpecial;
+  ui.context.confirm=()=>false;
+  close();
+  assert.equal(modal.style.display,'flex');
+  assert.equal(ui.node(kind==='cell'?'content':'specialContent').value,'A\nB');
+  assert.equal(ui.commits,0);
+  ui.context.confirm=()=>true;
+  close();
+  assert.equal(modal.style.display,'none');
+  assert.equal(ui.commits,0);
+ });
+}
