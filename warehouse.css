@@ -71,7 +71,7 @@ header {position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1p
 .sync:before {content:"";display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:6px;vertical-align:1px}
 .sync.ok:before {background:var(--used)}
 .tools {gap:8px;flex:none}
-#unaddressedCount,#resalePreview,#defectPreview,#percentage {
+#unaddressedCount,#resalePreview,#defectPreview {
   color:var(--accent);background:var(--soft-blue);padding:2px 7px;border-radius:6px;font-size:.87rem;
 }
 .finder {position:relative;flex:1 1 640px;max-width:690px;min-width:0}
@@ -99,11 +99,15 @@ summary::-webkit-details-marker {display:none}
 
 /* Plan and interactive overlays */
 .overview {display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,27vw,400px);gap:16px}
+.overview:has(#overviewSide[hidden]) {grid-template-columns:minmax(0,1fr)}
+#streetJumps {display:flex;gap:6px;margin-right:auto}
+#streetJumps button {min-width:44px;color:var(--accent)}
+.overview:has(#overviewSide:not([hidden])) :is(#streetJumps,.shortcut-row) {display:none}
 #miniMapWrap {display:flex;flex-direction:column;justify-content:center;gap:14px}
 .plan-header {flex-wrap:wrap;gap:12px}
 .plan-header h2 {margin-right:auto}
 #warehousePlan {
-  width:100%;aspect-ratio:1277/694;position:relative;overflow:hidden;
+  width:100%;max-width:clamp(920px,115vh,1277px);align-self:center;aspect-ratio:1277/694;position:relative;overflow:hidden;
   background:var(--soft);border-radius:11px;touch-action:pan-y;container-type:inline-size;
 }
 #warehousePlan.zoomed {touch-action:none;cursor:grab}
@@ -131,17 +135,13 @@ summary::-webkit-details-marker {display:none}
   padding:0;line-height:1;border:0;touch-action:inherit;gap:0;
 }
 #planMarkers .bay {
-  display:flex;flex-direction:column;width:4.4%;height:4.34%;color:var(--ink);background:var(--card);
+  width:4.4%;height:4.34%;color:var(--ink);background:var(--card);
   font:700 clamp(5px,1.55cqw,20px)/1 Arial,sans-serif;
-  border-radius:.32cqw;gap:.18cqw;
+  border-radius:.32cqw;
 }
 #planMarkers .bay:nth-child(10n+1),#planMarkers .bay:nth-child(10n+2),#planMarkers .bay:nth-child(10n+3) {height:7.1%}
-.slots {display:flex;gap:.13cqw}
-.slots i {display:block;background:var(--border);width:.54cqw;height:.32cqw;border-radius:.08cqw}
-.slots .used {background:var(--used)}
 #planMarkers .aisle-link {background:transparent;font-size:0;color:transparent;width:5.8%;height:7%;border-radius:1cqw}
 #warehousePlan[data-layout="original"] #planMarkers .bay:not(.hit) {background:transparent;color:transparent}
-#warehousePlan[data-layout="original"] .slots,#planMarkers .hit .slots {display:none}
 #planMarkers .bay.hit {background:#1461d6;color:#fff;box-shadow:0 0 0 .13cqw #fff}
 #planMarkers .bay.active {background:#ffbf3d;color:#182d4d;box-shadow:0 0 0 .21cqw #75420f,0 0 0 .45cqw white}
 #planMarkers>button:focus-visible {z-index:1;outline:2px solid var(--accent)}
@@ -152,23 +152,7 @@ summary::-webkit-details-marker {display:none}
 #focusCell {flex:none}
 #miniMapLegend {overflow-wrap:anywhere}
 #overviewSide {min-width:0;position:relative;display:flex;flex-direction:column}
-#overviewStats {display:flex;flex:1;flex-direction:column}
-#overviewStats h2 {display:flex;justify-content:space-between;align-items:center;gap:5px}
-#percentage {font-size:1rem;color:var(--green);background:var(--filled);padding:5px 9px}
-#stats {color:var(--muted);font-size:.92rem;margin:8px 0 14px}
-#stats b {color:var(--ink)}
-#streetStats {display:flex;flex-direction:column;flex:auto;gap:2px}
-#streetStats button {
-  flex:1;display:grid;width:100%;grid-template-columns:26px 1fr 68px 16px;
-  gap:10px;text-align:right;align-items:center;border:0;min-height:42px;padding:6px 4px;border-top:1px solid var(--border);
-  border-radius:0;color:var(--muted);font-size:.9rem;font-weight:400;
-}
-#streetStats button b {color:var(--ink)}
-#streetStats button>b {text-align:left;font-size:1rem}
-#streetStats .ico {width:16px}
-.meter {height:7px;border-radius:6px;background:var(--border);overflow:hidden}
-.meter i {display:block;background:var(--used);height:100%;border-radius:6px}
-.shortcut-row {display:grid;gap:8px;margin-top:12px}
+.shortcut-row {display:flex;flex:none;gap:8px}
 .shortcut-row button {justify-content:space-between;background:var(--soft);border:none;min-height:44px}
 .shortcut-row #defectPreview {background:var(--card);color:var(--danger)}
 #results {position:absolute;inset:0;display:flex;flex-direction:column;padding:0}
@@ -201,8 +185,7 @@ summary::-webkit-details-marker {display:none}
 #map {display:grid;grid-template-columns:1fr repeat(4,minmax(0,2fr));gap:12px;align-items:start}
 #map.single {grid-template-columns:1fr}
 .street {min-width:0}
-.street h3 {font-size:1rem;padding:9px 10px;background:var(--soft-blue);color:var(--accent);display:flex;align-items:center;border-radius:9px;justify-content:space-between}
-.street h3 small {font-size:.82rem;color:var(--muted);font-weight:500}
+.street h3 {font-size:1rem;padding:9px 10px;background:var(--soft-blue);color:var(--accent);text-align:center;border-radius:9px}
 .sides {display:flex;gap:8px}
 .side {flex:1;min-width:0}
 .side h4 {text-align:center;color:var(--muted);font-size:.82rem;padding:9px 0}
@@ -316,7 +299,6 @@ body.dark .excel-preview-row strong,body.dark .excel-dialog [style*="color:#5260
   .plan-header {gap:6px}
   .plan-header h2 {font-size:1.1rem}
   .segment button {padding-inline:9px}
-  #streetStats button {min-height:37px}
   #map:not(.single) .street:first-child .side {grid-template-columns:repeat(5,minmax(0,1fr))}
 }
 @media(max-width:880px) {
@@ -327,11 +309,9 @@ body.dark .excel-preview-row strong,body.dark .excel-dialog [style*="color:#5260
   #results {position:static;max-height:46dvh}
   .results-head {min-height:50px;padding:7px 12px}
   #overviewSide:has(#results:not([hidden])) {grid-row:1}
-  #streetStats {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-  #streetStats button {display:flex;flex-direction:column;gap:5px;padding:7px 1px;border:1px solid var(--border);border-radius:10px;font-size:12px}
-  #streetStats .ico {display:none}
-  .meter {width:82%;height:5px}
-  .shortcut-row {grid-template-columns:1.6fr 1fr}
+  #streetJumps {display:none}
+  .plan-foot {flex-wrap:wrap}
+  .shortcut-row {display:grid;width:100%;grid-template-columns:1.6fr 1fr}
   .shortcut-row button {padding:8px;gap:4px}
   #map {grid-template-columns:1fr}
   #map:not(.single) .street:first-child .side {display:block}
@@ -373,8 +353,6 @@ body.dark .excel-preview-row strong,body.dark .excel-dialog [style*="color:#5260
   #focusCell {font-size:13px;padding:7px 9px}
   .plan-foot:has(#focusCell:not([hidden])) {flex-wrap:wrap}
   #focusCell:not([hidden]) {width:100%}
-  #stats {margin:5px 0 12px}
-  #streetStats {gap:5px}
   .shortcut-row {gap:6px}
   .shortcut-row button {font-size:13px}
   .grid-legend {font-size:12px;gap:6px 12px;margin:12px 0}
@@ -418,7 +396,6 @@ body.dark .excel-preview-row strong,body.dark .excel-dialog [style*="color:#5260
   .sides {flex-direction:column}
   .street:first-child .cells {grid-template-columns:repeat(5,minmax(0,1fr))}
   .dialog .actions button {flex-basis:40%}
-  #streetStats button>span:last-of-type {font-size:11px;white-space:nowrap;letter-spacing:-.04em}
 }
 @media(max-height:500px) {
   header {position:relative}

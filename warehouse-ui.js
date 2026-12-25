@@ -65,7 +65,7 @@ function resultView(found,raw){
   const addresses=new Set(visibleMatches.filter(x=>x.s).map(x=>x.a));
   const results=element("results");
   results.hidden=!raw;
-  element("overviewStats").hidden=!!raw;
+  element("overviewSide").hidden=!raw;
   element("clearSearch").hidden=!raw;
   element("search").parentNode.classList.toggle("has-text",!!raw);
   element("cellFilter").querySelector('[value="matched"]').disabled=!addresses.size;
@@ -96,7 +96,7 @@ function render(){
       const box=document.createElement("section");
       box.className="street";
       box.dataset.street=s;
-      box.innerHTML=`<h3>${s}<small></small></h3><div class="sides"></div>`;
+      box.innerHTML=`<h3>${s}</h3><div class="sides"></div>`;
       for(const side of i===1?[leftLetters]:[leftLetters,rightLetters]){
         const group=document.createElement("div");
         group.className="side";
@@ -120,30 +120,13 @@ function render(){
       map.append(box);
     }
   }
-  let total=0;
-  const summaries=[];
-  for(const street of map.children){
-    const s=street.dataset.street;
-    const cells=street.querySelectorAll(".cell");
-    let occupied=0;
-    for(const cell of cells){
-      const addr=cell.id.slice(5), [,l,n]=addr.split("-");
-      const val=String(data[s][l][n]||"").trim();
-      if(val)occupied++;
-      cell.classList.toggle("filled",!!val);
-      cell.title=addr+" · "+(val||"свободно");
-      cell.setAttribute("aria-label",addr+(val?" занято":" свободно"));
-    }
-    street.querySelector("h3 small").textContent=occupied+" / "+cells.length;
-    summaries.push(`<button data-street="${s}" title="Открыть улицу ${s}" aria-label="${s}, занято ${occupied} из ${cells.length}">
-      <b>${s}</b><span class="meter"><i style="width:${occupied*100/cells.length}%"></i></span>
-      <span><b>${occupied}</b> / ${cells.length}</span>${icon("next")}</button>`);
-    total+=occupied;
+  for(const cell of map.querySelectorAll(".cell")){
+    const addr=cell.id.slice(5), [s,l,n]=addr.split("-");
+    const val=String(data[s][l][n]||"").trim();
+    cell.classList.toggle("filled",!!val);
+    cell.title=addr+" · "+(val||"свободно");
+    cell.setAttribute("aria-label",addr+(val?" занято":" свободно"));
   }
-  element("streetStats").innerHTML=summaries.join("");
-  element("stats").innerHTML=`<b>${total}</b> из 450 занято · <b>${450-total}</b> свободно`;
-  element("percentage").textContent=Math.round(total/450*100)+"%";
-  floorPlan.updateStock(data);
   renderSpecial();
   applyGridFilters();
   if(picked)renderPicker();
@@ -298,7 +281,7 @@ function setupWarehouseUi(){
     const a=e.target.closest("button")?.dataset.address;
     if(a)openModal(...a.split("-"));
   };
-  element("streetStats").onclick=e=>{
+  element("streetJumps").onclick=e=>{
     const btn=e.target.closest("button");
     if(btn)chooseStreet(btn.dataset.street);
   };

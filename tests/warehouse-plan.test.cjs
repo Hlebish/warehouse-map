@@ -43,7 +43,7 @@ test('all local scripts and inline code parse as classic scripts',()=>{
     const [,attrs,body]=match;
     const src=attrs.match(/src="([^"]+)"/)?.[1];
     if(src?.startsWith('https://'))continue;
-    const code=src?readFileSync(join(__dirname,'..',src),'utf8'):body;
+    const code=src?readFileSync(join(__dirname,'..',src.split('?')[0]),'utf8'):body;
     const script=new vm.Script(code,{filename:src||'index.html'});
     if(src)script.runInContext(context);
   }

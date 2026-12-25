@@ -9,7 +9,7 @@
 <title>Интерактивная карта склада</title>
 <style>/* Excel import UI */.excel-modal{position:fixed;inset:0;background:rgba(0,0,0,.58);display:none;align-items:center;justify-content:center;padding:16px;z-index:10050}.excel-dialog{background:#fff;border-radius:16px;width:min(620px,100%);max-height:88vh;overflow:auto;box-shadow:0 18px 60px #0007;padding:20px;color:var(--ink)}.excel-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}.excel-icon{width:42px;height:42px;flex:0 0 42px;border-radius:11px;background:#eaf2ff;color:#1f6feb;display:flex;align-items:center;justify-content:center;font-size:21px}.excel-head h2{margin:0 0 4px;font-size:20px}.excel-file{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.excel-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.excel-stat{background:#f6f8fa;border:1px solid #e0e5ea;border-radius:10px;padding:11px}.excel-stat b{display:block;font-size:18px;margin-bottom:2px}.excel-stat span{font-size:11px;color:var(--muted)}.excel-section{margin-top:14px}.excel-section-title{font-size:13px;font-weight:700;margin-bottom:7px}.excel-preview{background:#f7f9fb;border:1px solid #dce3e9;border-radius:10px;padding:9px;max-height:150px;overflow:auto;font-size:12px}.excel-preview-row{padding:7px 4px;border-bottom:1px solid #e3e8ed}.excel-preview-row:last-child{border-bottom:0}.excel-preview-row strong{color:#1264d8;margin-right:7px}.excel-warn{background:#fff8e7;border:1px solid #f2d38a;color:#805b00;border-radius:10px;padding:10px;font-size:12px}.excel-error{background:#fff0f0;border:1px solid #f2b8b8;color:#9b1c1c;border-radius:10px;padding:11px;font-size:13px}.excel-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.excel-actions button{min-width:105px}.excel-primary{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}.excel-success-icon{background:#eaf8ed;color:#2e7d46}.excel-error-icon{background:#fff0f0;color:#b42318}.excel-close{margin-left:auto;border:0;background:transparent;font-size:24px;line-height:1;color:#66717d;padding:0 4px}.excel-close:hover{background:#f1f3f5}@media(max-width:520px){.excel-dialog{padding:16px}.excel-stats{grid-template-columns:1fr 1fr}.excel-stat:last-child{grid-column:1/-1}.excel-actions{flex-direction:column-reverse}.excel-actions button{width:100%}}</style>
 
-<link rel="stylesheet" href="warehouse.css">
+<link rel="stylesheet" href="warehouse.css?v=20261225">
 </head>
 <body class="locked">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -89,6 +89,9 @@
       <section id="miniMapWrap" class="panel">
         <div class="plan-header">
           <h2>План склада</h2>
+          <div id="streetJumps" role="group" aria-label="Перейти к ячейкам улицы">
+            <button data-street="S1">S1</button><button data-street="S2">S2</button><button data-street="S3">S3</button><button data-street="S4">S4</button><button data-street="S5">S5</button>
+          </div>
           <div class="segment" id="planStyle">
             <button data-layout="scheme" aria-pressed="true">Схема</button>
             <button data-layout="original" aria-pressed="false">Оригинал</button>
@@ -110,18 +113,13 @@
         <div class="plan-foot">
           <div id="miniMapLegend"></div>
           <button id="focusCell" class="primary" hidden></button>
-        </div>
-      </section>
-      <aside id="overviewSide">
-        <div class="panel" id="overviewStats">
-          <h2>Заполненность <span id="percentage"></span></h2>
-          <div id="stats"></div>
-          <div id="streetStats"></div>
           <div class="shortcut-row">
             <button id="resaleCell" onclick="openSpecial('resale')">Перекупной товар <b id="resalePreview"></b></button>
             <button id="defectCell" onclick="openSpecial('defect')">Брак <b id="defectPreview"></b></button>
           </div>
         </div>
+      </section>
+      <aside id="overviewSide" hidden>
         <div id="results" class="panel" aria-label="Результаты поиска" hidden></div>
       </aside>
     </div>
@@ -168,7 +166,7 @@
 <div id="helpModal"><div class="dialog">
   <div class="history-head"><h2>Как пользоваться картой</h2><button class="history-close" aria-label="Закрыть" onclick="closeHelp()">×</button></div>
   <p>Введите <b>S2-A-3</b>, <b>S2 A3</b> или <b>S2A3</b>, чтобы открыть адрес. Можно искать по артикулу, названию или марке машины.</p>
-  <p>На схеме каждая секция объединяет пять полок. Нажмите на номер, чтобы выбрать полку. На S1 есть только A–E. Зелёные деления показывают занятые ячейки.</p>
+  <p>На схеме каждая секция объединяет пять полок. Нажмите на номер, чтобы выбрать полку. На S1 есть только A–E.</p>
   <p>Выберите «На карте» для пути от входа. Потяните увеличенную схему, чтобы сдвинуть её. Нажмите на процент масштаба, чтобы вернуться к обзору.</p>
   <p>Звёздочка в карточке сохраняет адрес в избранном для вашего аккаунта в этом браузере. Названия деталей в избранном не хранятся.</p>
   <p class="desktop"><kbd>/</kbd> Поиск · <kbd>Enter</kbd> Показать на плане · <kbd>Esc</kbd> Закрыть окно · <kbd>Ctrl ↵</kbd> Сохранить изменения в карточке</p>
@@ -289,8 +287,8 @@
 </div></div>
 
 <script src="warehouse-edits.js"></script>
-<script src="warehouse-plan.js"></script>
-<script src="warehouse-ui.js"></script>
+<script src="warehouse-plan.js?v=20261225"></script>
+<script src="warehouse-ui.js?v=20261225"></script>
 <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>

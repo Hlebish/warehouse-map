@@ -73,7 +73,7 @@
       const button=document.createElement("button");
       button.type="button";
       button.className="bay";
-      button.innerHTML=`<b>${bay.n}</b><span class="slots">${'<i></i>'.repeat(5)}</span>`;
+      button.textContent=bay.n;
       button.addEventListener("click",()=>{
         const hits=bay.cells.filter(cell=>matched.has(cell.a));
         if (hits.length===1) openCell(hits[0]);
@@ -109,30 +109,18 @@
       showAppToast("Не удалось открыть исходный план");
     };
     changeLayout(storedLayout.read()==="original"?"original":"scheme");
-    function updateStock(data) {
-      bays.forEach((bay,i)=>{
-        const button=buttons[i];
-        let occupied=0;
-        bay.cells.forEach(({s,l,n},slot)=>{
-          const filled=!!String(data[s][l][n]||"").trim();
-          button.lastElementChild.children[slot].classList.toggle("used",filled);
-          if(filled)occupied++;
-        });
-        button.dataset.occupied=occupied;
-      });
-    }
     function draw() {
       bays.forEach((bay,i)=>{
         const button=buttons[i];
         const hits=bay.cells.filter(cell=>matched.has(cell.a));
         const current=hits.find(cell=>cell.a===active);
         const title=hits.length ? hits.map(c=>c.a).join(", ") :
-          `${bay.s} · ячейка ${bay.n} · полки ${bay.levels[0]}–${bay.levels[4]} · занято ${button.dataset.occupied} из 5`;
+          `${bay.s} · ячейка ${bay.n} · полки ${bay.levels[0]}–${bay.levels[4]}`;
         button.setAttribute("aria-label",title);
         button.title=title;
         button.classList.toggle("hit",!!hits.length);
         button.classList.toggle("active",!!current);
-        button.firstElementChild.textContent=current ? current.l+bay.n :
+        button.textContent=current ? current.l+bay.n :
           hits.length===1 ? hits[0].l+bay.n : hits.length ? `${bay.n} ×${hits.length}` : bay.n;
       });
       focus.hidden=!active;
@@ -162,7 +150,7 @@
       return true;
     }
     focus.onclick=()=>{if(active)openCell(byAddress.get(active).cell);};
-    return {updateStock,updateMatches,locate};
+    return {updateMatches,locate};
   }
 
   function setupZoom(plan,layer,el) {
